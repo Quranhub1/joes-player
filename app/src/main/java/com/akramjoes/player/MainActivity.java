@@ -49,6 +49,9 @@ public class MainActivity extends Activity {
     private LinearLayout content;
     private MediaPlayer audioPlayer;
     private VideoView videoView;
+    private boolean videoFullscreen = false;
+    private MediaItem fullscreenVideoItem;
+    private int fullscreenVideoPosition = 0;
     private TextView nowPlaying;
     private Button playPauseButton;
     private SeekBar audioSeekBar;
@@ -417,13 +420,28 @@ public class MainActivity extends Activity {
         controller.setAnchorView(videoView);
         videoView.setMediaController(controller);
         videoView.setVideoURI(item.uri);
+        videoView.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            @Override public void onPrepared(MediaPlayer player) {
+                if (fullscreenVideoPosition > 0) {
+                    videoView.seekTo(fullscreenVideoPosition);
+                    fullscreenVideoPosition = 0;
+                }
+                videoView.start();
+            }
+        });
         videoView.setOnErrorListener(new MediaPlayer.OnErrorListener() {
             @Override public boolean onError(MediaPlayer player, int what, int extra) {
                 addBody("Playback failed on this device. The file may use a codec this device cannot decode.");
                 return true;
             }
         });
-        videoView.start();
+        Button fullscreen = actionButton("FULL SCREEN");
+        LinearLayout.LayoutParams fullscreenParams = fullWidthParams(dp(46));
+        fullscreenParams.topMargin = dp(8);
+        content.addView(fullscreen, fullscreenParams);
+        fullscreen.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { enterVideoFullscreen(item); }
+        });
 
         Button back = actionButton("BACK TO VIDEOS");
         LinearLayout.LayoutParams params = fullWidthParams(dp(48));
@@ -432,6 +450,33 @@ public class MainActivity extends Activity {
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { stopCurrentPlayback(); showLibrary("video"); }
         });
+    }
+
+    private void enterVideoFullscreen(MediaItem item) {
+        if (videoView == null) return;
+        fullscreenVideoItem = item;
+        fullscreenVideoPosition = videoView.getCurrentPosition();
+        android.view.ViewParent parent = videoView.getParent();
+        if (parent instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) parent).removeView(videoView);
+        }
+        videoFullscreen = true;
+        videoView.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        setContentView(videoView);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (videoFullscreen && fullscreenVideoItem != null) {
+            MediaItem item = fullscreenVideoItem;
+            if (videoView != null) fullscreenVideoPosition = videoView.getCurrentPosition();
+            videoFullscreen = false;
+            setContentView(root);
+            showVideoPlayer(item);
+            return;
+        }
+        super.onBackPressed();
     }
 
     private void addSectionTitle(String value) {
