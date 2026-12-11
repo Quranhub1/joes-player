@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#087A45" />
+        </shape>
+    </item>
+    <item
+        android:drawable="@android:drawable/ic_media_play"
+        android:gravity="center"
+        android:width="54dp"
+        android:height="54dp" />
+</layer-list>
