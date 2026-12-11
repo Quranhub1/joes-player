@@ -12,7 +12,7 @@ The first Android foundation includes:
 - Black-and-emerald JOES PLAYER branding.
 - Separate video and music library views backed by Android MediaStore.
 - Basic audio playback through Android MediaPlayer.
-- Basic video playback through Android VideoView.
+- Basic video playback through Android VideoView, with an immersive full-screen mode and playback-position restoration when returning to the library view.
 - Runtime media-permission handling for Android 6+ and install-time permission declarations for older releases.
 - A GitHub Actions workflow that builds and publishes a debug APK artifact.
 
@@ -55,7 +55,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 1. Foundation and first installable build.
 2. Playback abstraction and codec/backend evaluation.
-3. Full-screen video controls, gestures, orientation, and picture-in-picture where supported.
+3. Video gestures, orientation handling, and picture-in-picture where supported.
 4. Music playback service, notification controls, playlists, and queue management.
 5. Subtitle formats and synchronization.
 6. Equalizer and audio effects where supported by the device.
