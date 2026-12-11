@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -76,13 +77,24 @@ public class MainActivity extends Activity {
         header.setPadding(dp(20), dp(22), dp(20), dp(16));
         header.setBackgroundColor(COLOR_BG);
 
+        LinearLayout brandRow = new LinearLayout(this);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.joes_player_logo);
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(54), dp(54));
+        logoParams.rightMargin = dp(12);
+        brandRow.addView(logo, logoParams);
+
+        LinearLayout brandText = new LinearLayout(this);
+        brandText.setOrientation(LinearLayout.VERTICAL);
         TextView brand = text("JOES PLAYER", 25, COLOR_TEXT, true);
-        header.addView(brand);
+        brandText.addView(brand);
         TextView byline = text("BY AKRAM JOES TECHNOLOGIES", 10, COLOR_BRIGHT, true);
-        LinearLayout.LayoutParams bylineParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bylineParams.topMargin = dp(5);
-        header.addView(byline, bylineParams);
+        brandText.addView(byline);
+        brandRow.addView(brandText);
+        header.addView(brandRow);
+
+        TextView unusedBylinePlaceholder = null;
         TextView tagline = text("YOUR MEDIA. YOUR WAY.", 11, COLOR_MUTED, false);
         LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
