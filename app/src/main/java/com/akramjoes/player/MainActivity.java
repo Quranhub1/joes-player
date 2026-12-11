@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(COLOR_BG);
         getWindow().setBackgroundDrawableResource(android.R.color.black);
         buildShell();
-        if (hasMediaPermission()) {
+        if (hasMediaPermission(activeTab)) {
             showLibrary("video");
         } else {
             showPermissionState();
@@ -94,7 +94,6 @@ public class MainActivity extends Activity {
         brandRow.addView(brandText);
         header.addView(brandRow);
 
-        TextView unusedBylinePlaceholder = null;
         TextView tagline = text("YOUR MEDIA. YOUR WAY.", 11, COLOR_MUTED, false);
         LinearLayout.LayoutParams tagParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -161,7 +160,7 @@ public class MainActivity extends Activity {
                 ? "Browse video files available to this device."
                 : "Browse your locally stored music.");
 
-        if (!hasMediaPermission()) {
+        if (!hasMediaPermission(type)) {
             showPermissionState();
             return;
         }
@@ -386,10 +385,12 @@ public class MainActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private boolean hasMediaPermission() {
+    private boolean hasMediaPermission(String type) {
         if (Build.VERSION.SDK_INT >= 33) {
-            return checkSelfPermission(Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
-                    && checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED;
+            String permission = "audio".equals(type)
+                    ? Manifest.permission.READ_MEDIA_AUDIO
+                    : Manifest.permission.READ_MEDIA_VIDEO;
+            return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
         }
         if (Build.VERSION.SDK_INT >= 23) {
             return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
@@ -402,10 +403,10 @@ public class MainActivity extends Activity {
 
     private void requestMediaPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[] {
-                    Manifest.permission.READ_MEDIA_AUDIO,
-                    Manifest.permission.READ_MEDIA_VIDEO
-            }, REQUEST_MEDIA_PERMISSION);
+            String permission = "audio".equals(activeTab)
+                    ? Manifest.permission.READ_MEDIA_AUDIO
+                    : Manifest.permission.READ_MEDIA_VIDEO;
+            requestPermissions(new String[] { permission }, REQUEST_MEDIA_PERMISSION);
         } else if (Build.VERSION.SDK_INT >= 23) {
             requestPermissions(new String[] {
                     Manifest.permission.READ_EXTERNAL_STORAGE
@@ -417,7 +418,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQUEST_MEDIA_PERMISSION) {
-            if (hasMediaPermission()) {
+            if (hasMediaPermission(activeTab)) {
                 showLibrary(activeTab);
             } else {
                 showPermissionState();
