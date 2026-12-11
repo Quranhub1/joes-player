@@ -17,6 +17,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@drawable/joes_player_logo"
+        android:roundIcon="@drawable/joes_player_logo"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
