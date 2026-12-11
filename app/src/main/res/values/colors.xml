@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="player_black">#080B0A</color>
+    <color name="player_surface">#111815</color>
+    <color name="player_surface_alt">#19231E</color>
+    <color name="player_emerald">#087A45</color>
+    <color name="player_emerald_bright">#13C879</color>
+    <color name="player_text">#F3F7F4</color>
+    <color name="player_muted">#9BAAA1</color>
+</resources>

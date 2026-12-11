@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Holo is available on the API 14 baseline; the UI is styled in code. -->
+    <style name="AppTheme" parent="@android:style/Theme.Holo.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/player_black</item>
+        <item name="android:colorAccent">@color/player_emerald_bright</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
