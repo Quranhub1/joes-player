@@ -470,7 +470,11 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (videoFullscreen && fullscreenVideoItem != null) {
             MediaItem item = fullscreenVideoItem;
-            if (videoView != null) fullscreenVideoPosition = videoView.getCurrentPosition();
+            if (videoView != null) {
+                fullscreenVideoPosition = videoView.getCurrentPosition();
+                videoView.stopPlayback();
+                videoView = null;
+            }
             videoFullscreen = false;
             setContentView(root);
             showVideoPlayer(item);
