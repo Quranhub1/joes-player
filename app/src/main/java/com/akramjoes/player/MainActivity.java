@@ -349,9 +349,14 @@ public class MainActivity extends Activity {
                                 audioPlayer.pause();
                                 playPauseButton.setText("RESUME");
                             } else if (audioPlayer != null) {
-                                audioPlayer.start();
-                                playPauseButton.setText("PAUSE");
-                                progressHandler.post(progressUpdater);
+                                try {
+                                    if (audioPlayer.getCurrentPosition() >= audioPlayer.getDuration()) {
+                                        audioPlayer.seekTo(0);
+                                    }
+                                    audioPlayer.start();
+                                    playPauseButton.setText("PAUSE");
+                                    progressHandler.post(progressUpdater);
+                                } catch (IllegalStateException ignored) { }
                             }
                         }
                     });
