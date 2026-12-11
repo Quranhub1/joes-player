@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle state) {
         super.onCreate(state);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setStatusBarColorCompat(COLOR_BG);
+        if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(COLOR_BG);
         getWindow().setBackgroundDrawableResource(android.R.color.black);
         buildShell();
         if (hasMediaPermission()) {
@@ -79,7 +79,6 @@ public class MainActivity extends Activity {
         TextView brand = text("JOES PLAYER", 25, COLOR_TEXT, true);
         header.addView(brand);
         TextView byline = text("BY AKRAM JOES TECHNOLOGIES", 10, COLOR_BRIGHT, true);
-        byline.setLetterSpacingCompat(0.12f);
         LinearLayout.LayoutParams bylineParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         bylineParams.topMargin = dp(5);
@@ -318,9 +317,11 @@ public class MainActivity extends Activity {
         controller.setAnchorView(videoView);
         videoView.setMediaController(controller);
         videoView.setVideoURI(item.uri);
-        videoView.setOnErrorListener((player, what, extra) {
-            addBody("Playback failed on this device. The file may use a codec this device cannot decode.");
-            return true;
+        videoView.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            @Override public boolean onError(MediaPlayer player, int what, int extra) {
+                addBody("Playback failed on this device. The file may use a codec this device cannot decode.");
+                return true;
+            }
         });
         videoView.start();
 
