@@ -11,6 +11,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
@@ -20,6 +21,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.VideoView;
 import android.widget.MediaController;
@@ -49,6 +51,24 @@ public class MainActivity extends Activity {
     private VideoView videoView;
     private TextView nowPlaying;
     private Button playPauseButton;
+    private SeekBar audioSeekBar;
+    private TextView playbackTime;
+    private final Handler progressHandler = new Handler();
+    private int currentAudioIndex = -1;
+    private final Runnable progressUpdater = new Runnable() {
+        @Override public void run() {
+            if (audioPlayer != null && audioSeekBar != null) {
+                try {
+                    if (!audioSeekBar.isPressed()) audioSeekBar.setProgress(audioPlayer.getCurrentPosition());
+                    if (playbackTime != null) {
+                        playbackTime.setText(formatTime(audioPlayer.getCurrentPosition())
+                                + " / " + formatTime(audioPlayer.getDuration()));
+                    }
+                    if (audioPlayer.isPlaying()) progressHandler.postDelayed(this, 500);
+                } catch (IllegalStateException ignored) { }
+            }
+        }
+    };
     private String activeTab = "video";
     private ArrayList<MediaItem> visibleItems = new ArrayList<MediaItem>();
 
@@ -254,6 +274,7 @@ public class MainActivity extends Activity {
     private void playItem(MediaItem item) {
         stopCurrentPlayback();
         if (item.audio) {
+            currentAudioIndex = visibleItems.indexOf(item);
             showAudioPlayer(item);
         } else {
             showVideoPlayer(item);
@@ -267,15 +288,58 @@ public class MainActivity extends Activity {
         content.addView(nowPlaying);
         addBody(item.detail.length() == 0 ? item.displayName : item.detail);
 
-        playPauseButton = actionButton("LOADING AUDIO…");
-        content.addView(playPauseButton, fullWidthParams(dp(54)));
+        audioSeekBar = new SeekBar(this);
+        audioSeekBar.setMax(1);
+        LinearLayout.LayoutParams seekParams = fullWidthParams(dp(42));
+        seekParams.topMargin = dp(18);
+        content.addView(audioSeekBar, seekParams);
+        playbackTime = text("00:00 / 00:00", 11, COLOR_MUTED, false);
+        content.addView(playbackTime);
+
+        LinearLayout transport = new LinearLayout(this);
+        transport.setGravity(Gravity.CENTER);
+        transport.setOrientation(LinearLayout.HORIZONTAL);
+        Button previous = actionButton("PREVIOUS");
+        Button next = actionButton("NEXT");
+        playPauseButton = actionButton("LOADING…");
+        LinearLayout.LayoutParams transportParams = new LinearLayout.LayoutParams(0, dp(50), 1);
+        transport.addView(previous, transportParams);
+        LinearLayout.LayoutParams centerParams = new LinearLayout.LayoutParams(0, dp(50), 1);
+        centerParams.leftMargin = dp(6);
+        centerParams.rightMargin = dp(6);
+        transport.addView(playPauseButton, centerParams);
+        transport.addView(next, transportParams);
+        LinearLayout.LayoutParams transportLayout = fullWidthParams(dp(50));
+        transportLayout.topMargin = dp(12);
+        content.addView(transport, transportLayout);
         playPauseButton.setEnabled(false);
+        previous.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { playAdjacentAudio(-1); }
+        });
+        next.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { playAdjacentAudio(1); }
+        });
+        audioSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser && playbackTime != null && audioPlayer != null) {
+                    playbackTime.setText(formatTime(progress) + " / " + formatTime(audioPlayer.getDuration()));
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {
+                if (audioPlayer != null) {
+                    try { audioPlayer.seekTo(seekBar.getProgress()); } catch (IllegalStateException ignored) { }
+                }
+            }
+        });
 
         try {
             audioPlayer = new MediaPlayer();
             audioPlayer.setDataSource(this, item.uri);
             audioPlayer.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer player) {
+                    audioSeekBar.setMax(Math.max(1, player.getDuration()));
+                    playbackTime.setText(formatTime(0) + " / " + formatTime(player.getDuration()));
                     player.start();
                     playPauseButton.setText("PAUSE");
                     playPauseButton.setEnabled(true);
@@ -287,14 +351,18 @@ public class MainActivity extends Activity {
                             } else if (audioPlayer != null) {
                                 audioPlayer.start();
                                 playPauseButton.setText("PAUSE");
+                                progressHandler.post(progressUpdater);
                             }
                         }
                     });
+                    progressHandler.post(progressUpdater);
                 }
             });
             audioPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override public void onCompletion(MediaPlayer player) {
+                    progressHandler.removeCallbacks(progressUpdater);
                     if (playPauseButton != null) playPauseButton.setText("PLAY AGAIN");
+                    playAdjacentAudio(1);
                 }
             });
             audioPlayer.prepareAsync();
@@ -310,6 +378,22 @@ public class MainActivity extends Activity {
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { stopCurrentPlayback(); showLibrary("audio"); }
         });
+    }
+
+    private void playAdjacentAudio(int offset) {
+        int nextIndex = currentAudioIndex + offset;
+        if (nextIndex < 0 || nextIndex >= visibleItems.size()) return;
+        MediaItem nextItem = visibleItems.get(nextIndex);
+        if (!nextItem.audio) return;
+        currentAudioIndex = nextIndex;
+        stopCurrentPlayback();
+        showAudioPlayer(nextItem);
+    }
+
+    private String formatTime(int milliseconds) {
+        int totalSeconds = Math.max(0, milliseconds / 1000);
+        return String.format(Locale.getDefault(), "%02d:%02d",
+                totalSeconds / 60, totalSeconds % 60);
     }
 
     private void showVideoPlayer(final MediaItem item) {
@@ -427,6 +511,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopCurrentPlayback() {
+        progressHandler.removeCallbacks(progressUpdater);
         if (audioPlayer != null) {
             try { audioPlayer.stop(); } catch (Exception ignored) { }
             audioPlayer.release();
@@ -440,6 +525,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        progressHandler.removeCallbacks(progressUpdater);
         stopCurrentPlayback();
         super.onDestroy();
     }
